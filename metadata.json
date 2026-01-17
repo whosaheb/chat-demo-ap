@@ -1,0 +1,8 @@
+{
+  "name": "Barta - Modern Chat Experience",
+  "description": "A high-performance, Telegram-inspired chat application built with React, Redux, and Tailwind CSS. Features real-time messaging, room management, and a responsive mobile-first UI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
