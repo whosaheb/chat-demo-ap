@@ -5,13 +5,13 @@ export default {
     proxy: {
       // Proxy standard API requests
       '/api': {
-        target: 'https://nonglutenous-superactive-mitzie.ngrok-free.dev',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
       },
       // Proxy Socket.io connections
       '/socket.io': {
-        target: 'https://nonglutenous-superactive-mitzie.ngrok-free.dev',
+        target: 'http://localhost:8000',
         ws: true,
         changeOrigin: true,
         secure: false,

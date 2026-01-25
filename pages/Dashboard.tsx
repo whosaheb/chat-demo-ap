@@ -178,11 +178,11 @@ const UserSearchResultItem = React.memo(({ user, onClick }: { user: User, onClic
   return (
     <div onClick={onClick} className="flex items-center gap-3 px-4 py-3 mx-2 my-1 rounded-2xl cursor-pointer transition-all hover:bg-[#24A1DE]/5 active:bg-[#24A1DE]/10 border border-transparent hover:border-[#24A1DE]/10">
       <div className="w-11 h-11 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-[#24A1DE] font-black shrink-0 shadow-sm">
-        {user.name?.charAt(0).toUpperCase()}
+        {user.firstname?.charAt(0).toUpperCase()}
       </div>
       <div className="flex-1 min-w-0">
-        <h3 className="font-bold truncate text-[14px] text-gray-900">{user.name}</h3>
-        <p className="text-[12px] text-gray-500 font-medium">@{user.username}</p>
+        <h3 className="font-bold truncate text-[14px] text-gray-900">{user.firstname}</h3>
+        <p className="text-[12px] text-gray-500 font-medium">@{user.lastname}</p>
       </div>
       <div className="w-8 h-8 rounded-full bg-[#24A1DE]/10 flex items-center justify-center text-[#24A1DE]">
         <UserPlus size={16} />
@@ -367,10 +367,10 @@ const Dashboard: React.FC = () => {
       return;
     }
 
-    const loadingToast = toast.loading(`Connecting with ${targetUser.name}...`);
+    const loadingToast = toast.loading(`Connecting with ${targetUser.firstname}...`);
     try {
       const newRoom = await api.post<Room>('/room', {
-        name: targetUser.name,
+        name: targetUser.firstname,
         type: 'private',
         participants: [targetUser._id]
       });
