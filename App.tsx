@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { MemoryRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Provider, useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import { store, RootState } from './store/store';
@@ -39,6 +39,7 @@ const AppContent: React.FC = () => {
             </AuthRoute>
           } 
         />
+        {/* Auth success must be accessible without being caught by AuthRoute/ProtectedRoute initially */}
         <Route path="/auth/success" element={<AuthSuccess />} />
         <Route 
           path="/" 

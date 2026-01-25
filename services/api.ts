@@ -35,6 +35,8 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       ...defaultHeaders,
       ...headers,
     },
+    // CRITICAL: Ensure cookies are sent and received for backend-managed authentication
+    credentials: 'include',
   };
 
   if (data) {
@@ -46,22 +48,21 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   try {
     let response = await fetch(fullUrl, config);
 
-    // Handle session expiration for all requests, including media fetches
+    // Handle session expiration for all requests
     if (response.status === 401 && !endpoint.includes('/auth/refresh-token')) {
       const refreshToken = localStorage.getItem(CONFIG.REFRESH_TOKEN_KEY);
-      if (refreshToken && refreshToken !== 'null') {
-        const newAccessToken = await handleRefreshToken(refreshToken);
-        if (newAccessToken) {
-          const retryHeaders = { 
-            ...defaultHeaders, 
-            ...headers, 
-            'Authorization': `Bearer ${newAccessToken}` 
-          };
-          response = await fetch(fullUrl, { ...config, headers: retryHeaders });
-        } else {
-          handleAuthFailure();
-          throw new Error('Session expired');
-        }
+      // Even if localStorage token is missing, the backend might refresh via cookies
+      const newAccessToken = await handleRefreshToken(refreshToken || '');
+      if (newAccessToken) {
+        const retryHeaders = { 
+          ...defaultHeaders, 
+          ...headers, 
+          'Authorization': `Bearer ${newAccessToken}` 
+        };
+        response = await fetch(fullUrl, { ...config, headers: retryHeaders });
+      } else {
+        handleAuthFailure();
+        throw new Error('Session expired');
       }
     }
 
@@ -102,10 +103,15 @@ async function handleRefreshToken(refreshToken: string): Promise<string | null> 
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
         body: JSON.stringify({ refreshToken }),
+        credentials: 'include', // Send refresh cookie if available
       });
       if (!response.ok) throw new Error('Refresh failed');
       const data = await response.json();
-      store.dispatch(setCredentials({ user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken || refreshToken }));
+      store.dispatch(setCredentials({ 
+        user: data.user, 
+        accessToken: data.accessToken, 
+        refreshToken: data.refreshToken || refreshToken 
+      }));
       return data.accessToken;
     } catch (error) {
       return null;
@@ -126,10 +132,7 @@ export const api = {
   post: <T>(endpoint: string, data: any, options?: RequestOptions) => request<T>(endpoint, { ...options, method: 'POST', data }),
   refreshToken: async (): Promise<string | null> => {
     const refreshToken = localStorage.getItem(CONFIG.REFRESH_TOKEN_KEY);
-    if (refreshToken && refreshToken !== 'null') {
-      return await handleRefreshToken(refreshToken);
-    }
-    return null;
+    return await handleRefreshToken(refreshToken || '');
   },
   upload: async (file: File): Promise<{ url: string; mimeType: string }> => {
     const formData = new FormData();
@@ -149,12 +152,6 @@ export const api = {
         throw new Error('Invalid upload response structure from server');
     }
 
-    /**
-     * NORMALIZATION:
-     * If backend returns http://localhost:8000/api/files/share/...
-     * Replacing origin with CONFIG.API_BASE_URL ensures the link is accessible
-     * via the ngrok proxy. This handles potential double /api prefixes correctly.
-     */
     if (finalUrl.includes('localhost:8000')) {
         finalUrl = finalUrl.replace('http://localhost:8000', CONFIG.API_BASE_URL);
     }
@@ -162,7 +159,6 @@ export const api = {
     return { url: finalUrl, mimeType };
   },
   getFileBlob: async (url: string): Promise<Blob> => {
-    // Route through request to benefit from Auth header and token refresh
     return request<Blob>(url, { responseType: 'blob' });
   },
   logout: async () => {
@@ -170,11 +166,16 @@ export const api = {
     const accessToken = localStorage.getItem(CONFIG.TOKEN_KEY);
     handleAuthFailure();
     try {
-      if (refreshToken && accessToken) {
+      if (refreshToken || accessToken) {
         await fetch(`${CONFIG.API_BASE_URL}/auth/logout`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', 'Authorization': `Bearer ${accessToken}` },
-          body: JSON.stringify({ refreshToken })
+          headers: { 
+            'Content-Type': 'application/json', 
+            'ngrok-skip-browser-warning': 'true', 
+            'Authorization': accessToken ? `Bearer ${accessToken}` : '' 
+          },
+          body: JSON.stringify({ refreshToken }),
+          credentials: 'include'
         });
       }
     } catch (e) {}
