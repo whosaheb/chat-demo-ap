@@ -10,9 +10,10 @@ import { CONFIG } from '../config';
 
 const Signup: React.FC = () => {
   const [formData, setFormData] = useState({
-    name: '',
-    username: '',
+    firstname: '',
+    lastname: '',
     email: '',
+    phoneNumber: '',
     password: '',
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -27,7 +28,12 @@ const Signup: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await api.post<AuthResponse>('/auth/register', formData);
+      const { phoneNumber, ...payload } = formData;
+      const formDataToSend = {
+        ...payload,
+        phoneNumber: phoneNumber || undefined, // Send undefined if empty
+      };
+      const response = await api.post<AuthResponse>('/auth/register', formDataToSend);
       dispatch(setCredentials(response));
       toast.success('Welcome to Barta!');
       navigate('/');
@@ -88,26 +94,26 @@ const Signup: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
             <input
-              name="name"
+              name="firstname"
               type="text"
               required
               className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#24A1DE] focus:border-transparent outline-none transition"
               placeholder="John Doe"
-              value={formData.name}
+              value={formData.firstname}
               onChange={handleChange}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
             <input
-              name="username"
+              name="lastname"
               type="text"
               required
               className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#24A1DE] focus:border-transparent outline-none transition"
-              placeholder="johndoe123"
-              value={formData.username}
+              placeholder="John Doe"
+              value={formData.lastname}
               onChange={handleChange}
             />
           </div>
@@ -120,6 +126,17 @@ const Signup: React.FC = () => {
               className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#24A1DE] focus:border-transparent outline-none transition"
               placeholder="john@example.com"
               value={formData.email}
+              onChange={handleChange}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+            <input
+              name="phoneNumber"
+              type="text"
+              className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#24A1DE] focus:border-transparent outline-none transition"
+              placeholder="+919876543210"
+              value={formData.phoneNumber}
               onChange={handleChange}
             />
           </div>

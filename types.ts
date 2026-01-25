@@ -9,12 +9,12 @@ export enum MessageType {
 
 export interface User {
   _id: string;
-  name: string;
-  username: string;
+  firstname: string;
+  lastname: string;
   email: string;
   about?: string;
   birthday?: string;
-  phoneNum?: number;
+  phoneNumber?: number;
   gender?: 'male' | 'female' | 'transgender';
   profilePicture?: string;
   onlineStatus?: 'Online' | 'Offline' | 'Away' | 'Busy';
